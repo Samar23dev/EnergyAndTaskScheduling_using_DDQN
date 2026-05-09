@@ -2,7 +2,6 @@
 
 > **Energy-Aware Task Scheduling and Allocation in Cloud Environments using Double Deep Q-Learning**
 
-[![IEEE TCSS 2024](https://img.shields.io/badge/IEEE%20TCSS-2024-blue)](https://doi.org/10.1109/TCSS.2024.3508089)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-green)](https://www.python.org/)
 [![TensorFlow 2.10+](https://img.shields.io/badge/TensorFlow-2.10%2B-orange)](https://www.tensorflow.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-red)](LICENSE)
@@ -40,18 +39,6 @@ Cloud data centers consume 1–13% of global electricity. Traditional scheduling
 - **Deadline penalty** to enforce SLA compliance
 - **GPU-accelerated** vectorized training with `@tf.function`
 - Scales from 50 to 1000 tasks across 10 heterogeneous VMs
-
----
-
-## Publication
-
-| Field | Details |
-|-------|---------|
-| **Journal** | IEEE Transactions on Computational Social Systems |
-| **Year** | 2024 |
-| **DOI** | [10.1109/TCSS.2024.3508089](https://doi.org/10.1109/TCSS.2024.3508089) |
-| **Authors** | Anu Priya, Shlok Sachdev, Shreyaan Banerjee, Samar Mittal |
-
 ---
 
 ## Architecture
@@ -365,7 +352,7 @@ examples:
 
 **IEEE Format:**
 ```
-A. Priya, S. Sachdev, S. Banerjee and S. Mittal, "Designing Energy-Aware Scheduling and Task Allocation Algorithms for Online Reinforcement Learning Applications in Cloud Environments," in IEEE Transactions on Computational Social Systems, doi: 10.1109/TCSS.2024.3508089
+S. Sachdev, S. Banerjee and S. Mittal, "Designing Energy-Aware Scheduling and Task Allocation Algorithms for Online Reinforcement Learning Applications in Cloud Environments," in IEEE Transactions on Computational Social Systems, doi: 10.1109/TCSS.2024.3508089
 ```
 
 **BibTeX:**
