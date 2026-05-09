@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# TensorFlow / Keras
+*.h5
+*.hdf5
+*.pb
+checkpoint
+*.ckpt*
+
+# Results (generated — not committed)
+resultsTemp/
+results_part1/
+
+# Temp files
+_get_metrics.py
+git_push_instructions.md
+IMPROVEMENT_IDEAS.md
+QUICK_START_PART1.md
+run_part1_experiment.py
+demo_for_professor.py
+create_kaggle_zip.py
+taskschedulingdqn_kaggle.zip
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

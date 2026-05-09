@@ -1,0 +1,100 @@
+{
+    "task_size_comparison": {
+        "50": {
+            "final_metrics": {
+                "utilization": 11.912507457009259,
+                "memory": 11.109256316751681,
+                "cpu": 11.912507457009259,
+                "disk": 12.819669626908961,
+                "response_time": 0.0,
+                "power_consumption": 66.70958337702626,
+                "cpu_utilization": 2.323264710377874,
+                "ram_utilization": 1.109256316751683,
+                "mtbf": 1025.0,
+                "mttr": 28.5,
+                "error_rate": 0.05,
+                "rpm": 808.2151450673723,
+                "latency": 56.257196286502364,
+                "bandwidth": 1000.0,
+                "disk_usage": 15.319669626908961,
+                "disk_io": 954.1327530041863,
+                "memory_utilization": 1.2201819484268512,
+                "load_average": 0.23232647103778736
+            },
+            "total_time": 8.431069612503052,
+            "total_tasks": 50
+        },
+        "100": {
+            "final_metrics": {
+                "utilization": 11.047980426885427,
+                "memory": 11.465008287118787,
+                "cpu": 11.047980426885427,
+                "disk": 9.026205606718733,
+                "response_time": 0.534181021932229,
+                "power_consumption": 68.81810513814919,
+                "cpu_utilization": 5.607769317991729,
+                "ram_utilization": 6.465008287118785,
+                "mtbf": 1050.0,
+                "mttr": 27.0,
+                "error_rate": 0.05,
+                "rpm": 891.195777822126,
+                "latency": 47.51460083705243,
+                "bandwidth": 1000.0,
+                "disk_usage": 4.026205606718733,
+                "disk_io": 1034.854490216855,
+                "memory_utilization": 7.111509115830664,
+                "load_average": 0.560776931799173
+            },
+            "total_time": 10.72398042678833,
+            "total_tasks": 100
+        }
+    },
+    "normalized_metrics": {
+        "50": {
+            "utilization": 0.23825014914018516,
+            "memory": 0.22218512633503362,
+            "cpu": 0.23825014914018516,
+            "disk": 0.2563933925381792,
+            "response_time": 0.0,
+            "power_consumption": 1.3341916675405252,
+            "cpu_utilization": 0.046465294207557475,
+            "ram_utilization": 0.022185126335033657,
+            "mtbf": 20.5,
+            "mttr": 0.57,
+            "error_rate": 0.001,
+            "rpm": 16.164302901347448,
+            "latency": 1.1251439257300473,
+            "bandwidth": 20.0,
+            "disk_usage": 0.3063933925381792,
+            "disk_io": 19.082655060083724,
+            "memory_utilization": 0.024403638968537023,
+            "load_average": 0.004646529420755747
+        },
+        "100": {
+            "utilization": 0.11047980426885427,
+            "memory": 0.11465008287118787,
+            "cpu": 0.11047980426885427,
+            "disk": 0.09026205606718733,
+            "response_time": 0.00534181021932229,
+            "power_consumption": 0.6881810513814919,
+            "cpu_utilization": 0.056077693179917294,
+            "ram_utilization": 0.06465008287118784,
+            "mtbf": 10.5,
+            "mttr": 0.27,
+            "error_rate": 0.0005,
+            "rpm": 8.911957778221261,
+            "latency": 0.4751460083705243,
+            "bandwidth": 10.0,
+            "disk_usage": 0.04026205606718733,
+            "disk_io": 10.34854490216855,
+            "memory_utilization": 0.07111509115830664,
+            "load_average": 0.00560776931799173
+        }
+    },
+    "performance_ratios": {
+        "50_vs_100": {
+            "time_ratio": 0.786188455868716,
+            "efficiency_ratio": 1.572376911737432
+        }
+    }
+}

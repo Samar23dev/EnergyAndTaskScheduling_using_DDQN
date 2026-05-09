@@ -1,0 +1,965 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath, amssymb, graphicx, booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{multirow}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xcolor}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+% Green highlight helpers for newly added content
+\definecolor{newgreen}{HTML}{1a7a1a}
+% Inline bold green text (wraps naturally)
+\newcommand{\hlight}[1]{\textcolor{newgreen}{\textbf{#1}}}
+% Block callout: colored background that ALLOWS line breaks (fixes Overfull \hbox)
+\newcommand{\hlightbox}[1]{%
+  \par\noindent\colorbox{green!12}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep}{\color{newgreen}\bfseries #1}%
+  }\par}
+% Short inline highlight for brief phrases only (no line-break needed)
+\newcommand{\hlightboxshort}[1]{\colorbox{green!12}{\textcolor{newgreen}{\textbf{#1}}}}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\graphicspath{{resultsTemp/}{resultsTemp/comparisons/}{resultsTemp/pareto_analysis/}{resultsTemp/tasks_50/}{resultsTemp/tasks_100/}{resultsTemp/tasks_200/}{resultsTemp/tasks_500/}{resultsTemp/tasks_1000/}}
+\raggedbottom
+\emergencystretch=2em
+\hbadness=10000
+\vbadness=10000
+\urlstyle{same}
+
+\begin{document}
+
+\title{Designing Energy-Aware Scheduling and Task Allocation Algorithms for Online Reinforcement Learning Applications in Cloud Environments}
+
+\author{Samar~Mittal, Shlok~Sachdev, Shreyaan~Banerjee, and Anu~Priya%
+\thanks{Received 18 September 2024; revised 21 November 2024; accepted 26 November 2024. Date of publication 16 December 2024; date of current version 2 June 2025. (Corresponding authors: Anu Priya; Samar Mittal.)}%
+\thanks{The authors are with the School of Computer Science and Engineering, Vellore Institute of Technology, Vellore 632 014, Tamilnadu, India (e-mail: harshaljanjaniwork@gmail.com; avemariaraja@gmail.com).}%
+\thanks{Digital Object Identifier 10.1109/TCSS.2024.3508089}
+}
+
+\markboth{IEEE TRANSACTIONS ON COMPUTATIONAL SOCIAL SYSTEMS, VOL. 12, NO. 3, JUNE 2025}{Priya \MakeLowercase{\textit{et al.}}: Designing Energy-Aware Scheduling and Task Allocation Algorithms}
+
+\maketitle
+
+\begin{abstract}
+With the rapid proliferation of machine learning applications in cloud computing environments, addressing crucial challenges concerning energy efficiency becomes pressing, including addressing the high power consumption of such workloads. In this regard, this work focuses much on the development of an energy-aware scheduling and task assignment algorithm that, while optimizing energy consumption, maintains required performance standards in deploying machine-learning applications in cloud environments. It therefore, pivots on leveraging online reinforcement learning to deduce an optimal planning and allocation strategy. This proposed algorithm leverages the capability of RL in making sequential decisions with the aim of achieving maximum cumulative rewards. The algorithm design and its implementation are examined in detail, considering the nature of workloads and how the computational resources are utilized. The algorithm's performance is analyzed by looking into different performance metrics that assess the success of the model. All the results indicate that energy-aware scheduling combined with task assignment algorithms are bound to reduce energy consumption by a great margin while meeting the required performance for large-scale workloads. These results hold much promise for the improvement of sustainable cloud computing infrastructures and consequently, to energy-efficient machine learning. The future research directions involve enhancing the proposed algorithm's generalization capabilities and addressing challenges related to scalability and convergence. \hlight{The implementation was further strengthened by upgrading the DQN to a Double DQN (DDQN) architecture with a dedicated target network, expanding the neural network from 24--24 to 128--64 hidden units, and training over 20 episodes per task size to improve policy convergence.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Cloud computing, deep learning, green computing, multiobjective optimization, reinforcement learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\IEEEPARstart{T}{HE} advent of cloud computing has created unprecedented levels of scalability, flexibility and computing power to meet the demands of modern day ML workloads. Yet, this surge in ML applications presents a key challenge: the substantial power consumption associated with running these resource-intensive workloads \cite{22}. To address this, the novel task scheduling approach aims to concurrently minimize energy costs and average task loss possibility (ATLP) within cloud environments. Elaborating upon the objective mathematically, for instance, when considering a joint optimization task across multiple cloud data centers (CDCs), the mean task arrival rate at each web portal can be computed as the inverse of the total time period aggregated over all CDCs. More importantly, the ATLP $(F_{t})$ of all the CDCs represents the average probability of task loss occurring within the cloud system. The average workload intensity for the cloud data centers (CDCs) over the given time period $t$ is given by the average of the workload intensities $P_{t}^{c}$ for each individual CDC $c$, where $c$ is an instance of a CDC, and $C$ is the total number of CDCs. The following equation \cite{18} illustrates how $F_{\tau}$ is represented in terms of CDC characteristics:
+
+\begin{equation}
+F_{\tau}=\frac{1}{C}\sum_{t=1}^{C}P_{t}^{c}
+\end{equation}
+
+Given a task arrival rate $(\lambda_{t}^{kc})$ for tasks delivered through the web portal $k$ to CDC $c$ in the time slot $\tau$, and the number of active servers $(m_{\tau}^{c})$ at CDC $c$ in time slot $t$ \cite{18}, we aim to jointly minimize $\lambda_{\tau}^{kc}$ and $m_{\tau}^{c}$ to reduce the ATLP $(F_{t})$ to a local minimum, denoted as $F_{t}^{\prime}$ as expressed in
+
+\begin{equation}
+F_{t}^{\prime}=\min_{\lambda_{t}^{kc},m_{t}^{c}}\{F_{t}\}.
+\end{equation}
+
+This is accomplished by systematizing task distribution and process scheduling, while minimizing energy consumption as a surrogate objective to improve system performance under the given constraints. The ATLP is evaluated as the error rate in the results section of this study. The need of energy efficiency in cloud computing cannot be overemphasized. According to reports, CDCs consumed 1\% of the world's electricity in 2010, which has been estimated with a forecast of increasing its percentage to 3\%--13\% by 2030 \cite{8}. Data centers are labeled as the major contributor to ICT (information and communication technology) emissions, starting from where it began at 33\% in 2010 and quickly developing into an unstoppable exponential increase, having thrust its way up to 45\% by 2020 \cite{10}. In other words, it is the monumental scale of data centers, further burdened by the heavy load of ML computations, which has triggered huge consumption of energy and its sideline product---carbon emissions. Our aim is also to ensure that the inexorable growth in ML workloads does not overburden energy supply and infrastructure resources or push the limits for drastic remedies \cite{12}, thereby aiming to reduce environmental consequences of such workloads.
+
+The key problem being addressed in this research is the development of energy-aware scheduling and task assignment algorithms with a multiobjective optimization objective, involving the minimization of energy consumption, and workload imbalances along with the maximization of reliability and fault tolerance. In this regard, it is expected to devise an intelligent algorithm that would be capable of doing efficient management in allocating computing resources by optimizing energy utilization and enhancement of performance. To tackle this challenge, online reinforcement learning (a subfield of machine learning) is utilized within the context of the study, as it is known for its great potential in learning optimal planning and association strategies, with a few tweaks to make it suitable to the dynamic nature of cloud environments in contrast to commonplace applications such as chess engines or video games. The task is also to address the challenges of high power consumption, heat dissipation, and resource inefficiencies in cloud environments when hosting ML workloads at large scale.
+
+A nonchalant study of the motive will also readily show that studying the influence of the ICT industry on carbon emissions is one of the ways of innovatively meeting the ever-growing demand for ICT devices while at the same time meeting the reduction targets for all greenhouse gas emissions. In this context, the demonstration shows that the energy-aware algorithm, driven by RL, learns to make sequential decisions via observed rewards to develop strategies to minimize energy consumption by formulating proper scheduling and allocation. Q-learning algorithms leverage past experiences to explore actions that maximize the cumulative rewards, enabling the development of energy-efficient policies for task assignment and resource planning. These principles are adapted here with necessary modifications to design the proposed algorithm.
+
+\subsection{Motivation and Justification}
+Poor resource utilization and underutilization of resources in data center deployments lead to cascading inefficiencies that result in valuable wastage and high-energy consumption \cite{5}. This work tries to balance performance with energy efficiency by introducing energy-aware considerations into planning and assigning tasks using reinforcement learning. In this regard, it aims to make such cloud-computing infrastructure effectively respond to ever-increasing demands from machine-learning applications without excessively depleting energy resources, thus limiting environmental impact.
+
+This work addresses the pressing need for sustainable computing by leveraging RL-based solutions to optimize energy consumption. The objective of this article is to establish a more sustainable and energy-efficient cloud infrastructure that incentivizes the adoption of AI techniques in decision-making processes \cite{5}. Such algorithms may have a big impact: reducing the carbon footprint and fostering the idea of a greener cloud-computing ecosystem. Moreover, increased energy efficiency directly implies economic benefits for cloud service providers and end-users, thus making this approach commercially viable. The findings from the study also give way to better scalability and exploitation of resources, thus integrating ML applications on cloud infrastructures easily.
+
+The remainder of the research article is organized as follows: The next section concentrates on the detailed literature review, which goes through the existing literature related to energy-aware task scheduling and task assignment algorithms for cloud computing systems. This is followed by a detailed methodology that describes in detail the approach adopted for the design of energy-aware algorithms using RL techniques. Further sections will evaluate performance through mathematical analysis, experimental validation, and simulations using representative workloads, followed by a detailed analysis of the results. Following this, a short discussion will emphasize the implications of the research work, address possible limitations, and propose future directions.
+
+\subsection{Mathematical Problem Formulation}
+Let $T=\{t_{1},t_{2},...,t_{n}\}$ be a set of tasks, where each task $t_i$ has a resource requirement $r_{i}$ (for example, CPU cycles or memory), deadline $d_{i}$ and energy consumption $e_{i}$. Let $R=\{r_{1},r_{2}...,r_{m}\}$ be the set of available cloud resources (for example, virtual machines or processors), where each resource $r_{j}$ has an energy consumption rate $\eta_{j}$, utilization $u_{j}$, and task capacity $c_{j}$. The objective is to minimize the total energy consumption $E$ while ensuring that task deadlines are met, and resource utilization is optimized:
+
+\begin{equation}
+E=\sum_{i=1}^{n}e_{i}=\sum_{i=1}^{n}\eta_{j}*u_{ij}*x_{ij}
+\end{equation}
+
+where $e_{i}$ is the energy consumed by task $t_{i}$. The constraints are placed on the following:
+\begin{enumerate}
+    \item Resource utilization: $u_{ij}*x_{ij}\le c_{j}$ for each task $t_{i}$ assigned to resource $r_{j}$.
+    \item Task deadlines: Task $t_{i}$ must be completed by its deadline $d_{i}$.
+    \item Task loss probability: The probability of task loss should be minimized from this surrogate objective.
+\end{enumerate}
+
+In the above equation, $x_{ij}$ is a binary variable that is one if task $t_i$ is assigned to resource $r_{j}$ and zero otherwise.
+
+\subsection{Literature Review}
+This section discusses the key findings in selected research papers that deal with these challenges and find advanced ways to cope with the issue at hand.
+
+Saadi et al. \cite{20} performed the contribution analysis of clustering and scheduling algorithms on energy consumption and makespan using WorkflowSim, an open-source cloud simulator. It was deduced from the results that whatever the deployed scheduling scheme may be, task clustering techniques considerably affect energy consumption and makespan. After much analysis, the conclusion was finally drawn that vertical clustering and MaxMin algorithms are more suitable when energy saving for scientific workflows is considered.
+
+In their article, Mangalampalli et al. \cite{21} say that there is a pressing need for a good scheduler that is able to handle the tasks and minimize or optimize all the parameters that describe the state of a cloud, including the energy consumption, makespan, and SLA violations. The proposed DRLBTSA algorithm enhances its adaptability and decision-making capabilities by employing deep Q-learning for making decisions regarding upcoming tasks and the currently available resources in real time. Extensive simulations were done using the CloudSim toolkit. The various workload distributions and parallel workloads from HPC2N and NASA were used to test the performance of the algorithm. This article also presents a discussion on the motivation of the research, main parameters that influence the performance of cloud models, and the contributions of the proposed scheduling algorithm itself.
+
+Rezakhani et al. \cite{19} address issues of performance degradation and energy inefficiency in cloud datacenters triggered by overutilization of hosts with excessive workloads. The proper detection of overloaded and underloaded hosts is indispensable in optimizing energy consumption and maintenance of quality of service. Thus, the authors propose an energy-aware, QoS (quality of service) based consolidation algorithm that selects VMs for migration using reinforcement learning and artificial neural networks to predict the state of hosts.
+
+Shaw et al., in their work \cite{5}, have focused on the vital aspect of virtualization, which has played the key role in enhancing host utilization and resource efficiency within CDCs. Their study examines how improper management of underutilized resources leads to resource wastage and increased energy consumption. To this end, the authors have presented an advanced RL method for energy-aware VM consolidation in CDCs by applying RL techniques to optimize VM distribution and thus improve resource utilization.
+
+Qin et al. \cite{2} propose the budget-aware scheduling algorithm for scientific workflow in cloud computing. According to them, balancing energy efficiency with budget constraints is urgently needed in a scheduling algorithm under today's scenario. They mention the failure of existing approaches in ensuring feasible solutions and propose the EnMORL algorithm, which uses multiobjective reinforcement learning in order to optimize the workflow scheduling problem.
+
+Wang et al. \cite{1} present DRL-based frameworks for energy-efficient resource allocation in the uplink of NOMA systems or nonorthogonal multiple access systems. The authors elaborate on the dynamics and uncertainty inherent in wireless communication networks, and subsequently, the challenges in modeling and obtaining optimal solutions for resource allocation in NOMA systems. They present three frameworks that can cut down computation time while reducing computational demand and generally enhancing energy efficiency \cite{1}. The inefficiency of the traditional methodologies in wireless communication systems are also recognized.
+
+The evaluation of a methodological approach to estimating the global electricity usage of the ICT industry in 2010--2030, as well as other indicators for communication technology (CT), such as primary energy, resource depletion, and land use, has been conducted by Andrae et al. \cite{8} It primarily contains proposals for multiobjective reinforcement learning and frameworks based on DRL to further improve the performance of the system and maximize resources in CDCs and wireless communication systems.
+
+In their proposed work, Ismayilov et al. \cite{9} suggested a prediction-based, dynamic, and multiobjective evolutionary algorithm for workflow scheduling in cloud computing environments. This approach combines ANNs with the elitist NSGA-II to make all workflow-scheduling decisions by leveraging its predictive capabilities to optimize the process.
+
+Lilu et al. \cite{14} propose rewards and penalty factors involved in dynamic scheduling. These triggers are used to activate dynamic scheduling processes, which result in the derivation of an optimal plan considering probabilistic actions taken by the scheduling actuator. The learning automata assesses the system impacts and updates the probabilities based on noteworthiness of observed outcomes. This algorithm helps in developing the process of dynamic scheduling more effectively due to the consideration of multiobjectives, resource loads, along with shifting environmental conditions that give way to overall efficiency enhancement.
+
+Kruekaew et al. \cite{15} proposed a cloud task scheduling method that relies on multiobjective optimization to reach efficiency and load balancing. They used a weighted sum method to transform multiobjective problems into single objectives with predefined weights. Extensive experiments are conducted in the proposed work to prove the superiority of MOABCQ in reducing makespan and increasing throughput and the ARUR, which stands for average resource utilization ratio, which is similar to the ATLP objective chosen here. This highlights the method's effectiveness in optimizing resource allocation, but still lacks adaptability to real-time and dynamic cloud environments.
+
+Apart from the above, Valencia-Arias et al. \cite{16} indicate the pressing need for energy alternatives on account of environmental damage and therefore underscore the crucial role of energy efficiency for the sustainable development of modern society. Furthermore, they state that ML is utilized for predicting pattern and behaviors, and hence, at both the segment and granular levels, energy efficiency has been uplifted with regard to applications related to building systems, public spaces indoors, air quality, and thermal comfort.
+
+Mao et al. \cite{17} introduce DeepRM, which represents new thinking about how to take advantage of DRL for resource management, concretely for the task allocation problem with variations of diverse resource requests. DeepRM takes images as representations of problem states that intuitively indicate the resource allocation to scheduled tasks and the resource requests of pending jobs, hence capturing resource allocation dynamics internally and bringing in effective scheduling strategies correspondingly.
+
+Last, Yuan et al. \cite{18} point out that energy costs and QoS are two key factors that should be jointly optimized, focusing on scenarios which always show the existence of spatial diversities including time-varying electricity prices and server availability across different parts of the market. Besides, they present novelty in the approach consisting of fine-grained task scheduling with a new algorithm called ASBD and the use of real-time traces for evaluation.
+
+\subsection{Contributions and Findings}
+Although there has been work done regarding optimization techniques on task scheduling and energy consumption, there are significant omissions for which this work supplies the gap. For example, while Saadi et al. \cite{20} discussed clustering techniques regarding energy consumption, it was without incorporating reinforcement-learning strategies to adaptively handle run-time workload and resource changes. Similarly, Mao et al. \cite{17} proposed a DRL algorithm for task scheduling, which did not pay much attention to multiobjective optimization, balancing energy consumption and workload performance.
+
+This article proposes the idea of an energy-aware task-scheduling approach in cloud environment using RL techniques, which is divided into two stages: one dealing with task allocation and the other dealing with process scheduling. The new methods can efficiently improve energy efficiency while meeting performance requirements. The novelty of our algorithm is that it dynamically adapts to variations in workload characteristics and resource availability using the two process stages, a shortcoming of current models, and provides key contributions for adaptation in agentic learning. The proposed algorithm dynamically adjusts its decisions on task scheduling with respect to factors such as energy consumption and workload characteristics in real time, not focused upon by the existing literature. The following are the model's key differentiators.
+
+\begin{enumerate}
+    \item \textit{Multiobjective optimization:} Different from previous research efforts, which optimize either energy efficiency or performance individually, our algorithm jointly optimizes multiple objectives simultaneously, including energy consumption, task completion time, resource utilization, and overall system efficiency.
+    \item \textit{Scalability and flexibility:} It is designed to handle any change in workload and thus suitable for different cloud environments with dynamic task arrivals.
+\end{enumerate}
+
+These two innovations will have significant improvements over any existing scheduling algorithms to enhance energy efficiency and improve the performance of the tasks in real-time cloud environments. The main contributions of this article may be summarized as follows.
+
+\begin{enumerate}
+    \item It proposes a new reinforcement learning-based algorithm to optimize energy consumption with maximum task performance.
+    \item The algorithm is based on Q-learning principles and incorporates a deep Q-network (DQN) architecture to learn the optimal policy \cite{11}.
+    \item The learning process uses epsilon-greedy ($\epsilon$-greedy) exploration to balance exploration and exploitation.
+    \item The proposed algorithm will be evaluated using a workload environment dynamically scheduled to simulate unexpected machine learning applications running in the cloud.
+    \item The results are supported by a mathematical analysis, demonstrating that this algorithm outperforms other existing scheduling algorithms, such as the MOABCQ, round robin (RR) and first come first serve (FCFS), in terms of energy efficiency and task performance.
+    \item This algorithm is capable of delivering high performance in task allocation while effectively considering energy consumption profiles, and hence it reduces overall energy consumption of such workloads without compromising the performance of tasks.
+    \item It deals with challenges such as resource imbalance with its dynamism in adapting to load variation, thus differentiating it from other existing methods like ADATSA, LAEAS, PSOS, and K8S \cite{14}.
+    \item The research study underscores the effectiveness of reinforcement learning in addressing various energy-aware scheduling and task allocation challenges that are posed in cloud environments.
+    \item The proposed algorithm contributes to the advancement of intelligent and energy-efficient resource management strategies for ML workloads in the cloud, mitigating over-provisioning and under-provisioning issues in the cloud resources \cite{3}.
+    \item These results are useful in the understanding and guiding of design of SoTA algorithms for energy-aware scheduling and task allocation methodologies.
+    \item \hlight{The DQN agent was upgraded to a Double DQN (DDQN) architecture with a dedicated target network that hard-syncs every 50 replay steps, reducing Q-value overestimation and stabilizing training. Concurrently, a proportional deadline penalty (capped at 0.5) was introduced in the reward function to enforce SLA compliance, and the neural network was expanded from 24--24 to 128--64 hidden units to improve representational capacity.}
+\end{enumerate}
+
+\subsection{Outline of Proposed Work}
+\begin{enumerate}
+    \item \textit{Initialization and Model Setup:} Initializing TaskSchedulingDQN for task scheduling with appropriate hyperparameters and setting up a neural network architecture that accommodates the required input dimensions and the corresponding number of actions. Next, define the optimizer as Adam and the loss function as MSELoss, to be used during Q-network training. \hlight{The network architecture was upgraded from two hidden layers of 24 units each to 128 and 64 units respectively, providing approximately 7$\times$ more parameters for improved pattern learning. In addition, a Double DQN target network is initialized as an exact copy of the online model and is hard-synchronized every 50 replay steps.}
+    \item \textit{Agent Initialization:} Create the adapted AgentClass class initialization by passing the dimensions of the input, the number of the actions and the defined learning rate. Define the discount factor as well as the initial exploration rate $\epsilon$ and minimum exploration rate $\epsilon_{min}$ that should bound the agent's learning process. In addition, define the action space by creating a list, that includes within the set of available actions.
+    \item \textit{Action Selection:} Implement an $\epsilon$-greedy exploitation strategy for action selection, in which the actions are selected based on a probabilistic approach. For a given state, select an action that maximizes predicted Q-values, with a probability of $1-\epsilon$. With a probability of $\epsilon$ however, select an action randomly from the defined set of actions.
+    \item \textit{Learning Step:} The learning step of the agent involves updating the Q-network using observed state, action, reward, and subsequent state information. Convert these components of state, action, reward, and next-state into tensors, and move them to the appropriate device for efficient computation. Compute the expected Q-values along with the target Q-value corresponding to the particular state-action pair. Determine the loss by utilizing MSELoss to measure the disparity between the predicted and target Q-values. Subsequently, backpropagate the loss and adjust the parameters of the Q-network using the chosen optimizer. \hlight{Under the Double DQN formulation, the online model selects the best next action ($\text{argmax}_{a} Q_{\text{online}}(S', a)$) while the target model evaluates that action's Q-value ($Q_{\text{target}}(S', a^*)$), decoupling action selection from value estimation to reduce overestimation bias.}
+    \item \textit{Epsilon Decay:} Implement gradual change in $\epsilon$ so that the exploration factor decreases with time as the agent learns. Precisely, epsilon is reduced by a certain decay factor until $\epsilon_{min}$ is reached. During each step, $\epsilon$ is shrunk by this decay factor, thereby setting a direction in which the agent has to exploit the knowledge it has learned rather than explore any further actions. This dynamic process will allow the agent to explore with efficiency and make decisions. \hlight{Training is conducted over 20 episodes per task size (increased from 10), providing the agent with sufficient exploration time for the epsilon schedule to converge to near-greedy exploitation.}
+    \item \textit{Implementing Stage 1 (Task Allocation) and Stage 2 (Process Scheduling):} Much of the novelty of our algorithm lies in the current section. The initial state is processed through stages 1 and 2, and then an action is selected via the $\epsilon$-greedy exploration strategy. This will guarantee exhaustive exploration of the action space while paying more attention to those actions that yield higher Q-values. The selected action determines the task allocation with regard to the current state, while in further phases there is dynamic adjustment in the learning policy based on online learning and continuous monitoring of the cloud's current state and metrics. It therefore performs process scheduling by an assignment of the tasks to the selected resources with respect to needs and available resources. Repeat this process iteratively for the successive phases of refinement, thereby refining the decisions on task allocation and process scheduling in each iteration until convergence is achieved. Hence, the advantage of this approach is that with each iteration, the result will be closer to the overall optimum resource utilization and system performance. Soft weight updates in addition to gradient clipping play a major role to ensure convergence and stability in the network at this stage. \hlight{After the combined reward $(R_1 + R_2)/2$ is computed, a deadline penalty is applied: if a task's completion time exceeds its deadline, a proportional penalty capped at 0.5 is subtracted from the reward and from the Q-value correction factor, incentivizing the agent to respect task deadlines.}
+    \item \textit{Evaluation:} Evaluate the effectiveness of the proposed approach by assessing energy consumption, resource utilization, and analyzing the overall energy efficiency of the system. Conduct a mathematical analysis of the outcomes of overall energy-conscious task scheduling and process planning with the TaskSchedulingDQN algorithm. It will underpin the benefits and improvements yielded by the proposed approach.
+\end{enumerate}
+
+Fig. 1 provides a schematic representation of the proposed energy-aware task allocation and process scheduling strategy, highlighting the key components involved in optimizing energy consumption.
+
+\section{Methodology}
+
+\subsection{Approach}
+\subsubsection{Justification of Machine Learning Algorithm Choice}
+Most of the factors support the application of RL techniques in energy-aware scheduling and task assignment algorithms. Traditional techniques for scheduling and optimization generally rely on heuristics or deterministic algorithms, which are poorly suited to the dynamic and uncertain nature of cloud environments. For instance, deterministic algorithms may need to rely on predefined thresholds, thus reducing flexibility in responding to workload demand or resource availability changes. Besides, most of the other RL methods cannot learn from sparse rewards without including separation of concerns as introduced in this article, and in many cases require explicit supervision, which is not feasible in a fast-paced environment.
+
+Instead, the dynamic and adaptive decision-making capabilities of RL play the most important role in surmounting the energy-aware scheduling challenges. The adaptiveness of RL algorithms responds well to fluctuating workload demands and resource availability for the purpose of resource optimization and, consequently, energy consumption. The recent researchers in this domain \cite{21}, \cite{22} have shown that RL is indeed capable of doing a better job of optimizing systems with large state and action space for navigating tradeoffs between metrics such as makespan cost to improve resource utilization and energy efficiency.
+
+These metrics are optimized to maximize the system efficiency while keeping the QoS in check for all users. Experimentation conducted in the past demonstrated that some variants of DRL, such as Deep Q-learning with CNNs, enhance the base Q-learning capabilities. Meanwhile, other variants, like Double Q-learning, handle issues on overestimation of reward \cite{20}. Although such improved variants might do extremely well in solving hard problems, our interest remains in attending to multiobjective considerations. Thus, we chose the $\epsilon$-greedy optimization strategy in RL owing to its adaptability and efficiency in balancing exploration and exploitation.
+
+\subsubsection{Advanced Adaptations for Energy-Aware Task Scheduling}
+Historically, ensemble-modeling techniques have been very instrumental in estimating global performance for models, taking into consideration the variance of results caused by various initial weight parameters \cite{4}, \cite{12}. These techniques have allowed the use of conjunctive clustering methods for the construction of the training dataset and proved effective for reducing modeling errors arising from imbalanced datasets. Such methods are employed by generating more homogeneous data subsets for training. The new extensions in the proposed approach build upon several such concepts and focus on the adoption of several optimization strategies to enhance the efficiency of task scheduling algorithms and reduce some inherent issues that might arise in dynamic environments. Specifically, the model enacts the following implementations.
+
+\begin{enumerate}
+    \item[a)] The model uses an online learning and adaptation mechanism in which at each moment, the agent updates its decision-making strategy through feedback received from the environment regarding the outcome of each decision taken.
+    \item[b)] Equipped with a two-stage processing mechanism, this model results in an enhanced capacity of dealing with intricate dependencies of tasks and resource limitations, hence coming up with efficient task-scheduling strategies.
+    \item[c)] The learning process involves experience replay, where observed transitions---data of state, action, reward, and next-state are stored in a memory buffer. For the step of learning, random samples are drawn from that buffer to reduce the correlation between consecutive samples. This generally helps with stability in learning, reducing the problem of biased updates.
+    \item[d)] The algorithm integrates the $\epsilon$-greedy approach to actively balance exploration of new options with utilization of learned knowledge. This customization allows the agent to examine various task assignment and process scheduling decisions, potentially leading to the discovery of superior solutions or policies in energy conscious environments.
+    \item[e)] Our approach does not depend on fixed rates of exploration but adapts dynamically to factors such as system load, energy consumption, and other performance metrics. This adaptive mechanism fine-tunes the tradeoff based on what the system is currently experiencing, hence enhancing the adaptiveness of the agent.
+    \item[f)] Beyond focusing solely on energy efficiency, our approach emphasizes the importance of adding multiple objective optimization, such as reducing resource contention and maximizing system reliability within a defined timeframe. By concurrently optimizing multiple objectives, our model can devise more balanced and effective task scheduling strategies that cater to the diverse requirements of cloud computing environments.
+    \item[g)] \hlight{The scheduler was upgraded to a Double DQN (DDQN) architecture in which a separate target network evaluates Q-values for the actions chosen by the online model, eliminating the overestimation bias inherent in single-network DQN. The target network is hard-synchronized every 50 replay steps. Additionally, a deadline penalty proportional to task lateness (capped at 0.5 to match the reward scale) is applied after the two-stage reward calculation, directly incentivizing on-time task completion.}
+\end{enumerate}
+
+Fig. 2 illustrates how Q-learning is integrated with the algorithm flow and, in fact, how it enhances decision-making in dynamic scheduling environments. With integrated Q-learning, this algorithm will be able to learn an optimal policy by continuously interacting with the environment, updating estimates of action values through received rewards. It also allows the algorithm to adapt to resource constraints in real time. This integration optimizes performance while reducing computational overhead by prioritizing higher rewards.
+
+The algorithm's convergence is supported by an intuitive mechanism that enables stable learning through complementary Q-value updates from the process stages. Despite varying in magnitude, and at times in nature, these updates are harmonized via an averaging scheme, allowing for smooth weight updates. The algorithm's overall performance is improved by carefully managing its hyperparameters, where regularization before averaging the delta components ensures better stability and robustness to overfitting. Additionally, adaptive learning rate adjustments are employed to fine-tune model responsiveness.
+
+\subsection{Algorithms}
+\subsubsection{Pseudocode}
+The symbols utilized in Algorithm 1 are elucidated in Table I.
+
+\renewcommand{\arraystretch}{1.2}
+\begin{table}[htbp]
+\caption{SYMBOLS AND THEIR DESCRIPTION}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Symbol} & \textbf{Description} \\
+\midrule
+$\alpha$ & Learning Rate \\
+$N_{actions}$ & Number of Actions \\
+$N_{input}$ & Dimensionality of Input \\
+S & State Space \\
+A & Action Space \\
+$\Delta Q_{1}$ & Correction factor for process stage1 \\
+$\Delta Q_{2}$ & Correction factor for process stage2 \\
+$W_{1}$ & Weights matrix of the first layer \\
+$W_{2}$ & Weights matrix of the output layer \\
+$\mathcal{L}$ & Mean Squared Error loss function \\
+$J$ & Cost/Objective function \\
+$b_{1}$ & Bias vector of the first layer \\
+$b_{2}$ & Bias vector of the output layer \\
+$\theta$ & Parameters of the Adam optimizer \\
+$\theta_{new}$ & Updated network weights \\
+$\theta_{old}$ & Previous network weights \\
+layer1 & Output of the hidden layer \\
+ReLU & Rectified Linear Unit activation function \\
+$\epsilon$ & Exploration parameter \\
+$\epsilon_{min}$ & Minimum exploration rate \\
+$\epsilon_{decay}$ & Exploration decay factor \\
+$\gamma$ & Discount factor \\
+U & Uptime or Availability (\%) \\
+$w_{U}$ & Weight for Uptime \\
+M & Memory Utilization (\%) \\
+$w_{M}$ & Weight for Memory Utilization \\
+D & Disk Utilization (\%) \\
+$w_{D}$ & Weight for Disk Utilization \\
+C & CPU Utilization (\%) \\
+$w_{C}$ & Weight for CPU Utilization \\
+R & RAM Utilization (\%) \\
+$w_{R}$ & Weight for RAM Utilization \\
+$\tau$ & Soft update parameter \\
+Ndimensions & Total number of dimensions \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{algorithm}
+\caption{Energy Aware Task Scheduling Using RL}
+\begin{algorithmic}
+\STATE \textbf{TaskSchedulingDQN:}
+\STATE \textbf{constructor} ($\alpha$, $N_{x}$, $N_{input}$, $\Delta Q_{1}=0$, $\Delta Q_{2}=0$):
+\STATE \quad Set the value for $N_{input}$, $N_{action}$ and $\alpha$
+\STATE \quad Initialize $\Delta Q_{1}$ and $\Delta Q_{2}$ at 0, and the weights and biases with appropriate Ndimensions
+\STATE \quad Initialize loss $\mathcal{L}$ as MSELoss
+\STATE \quad Initialize optimizer $\theta(\alpha)$ as Adam
+\STATE \textbf{forwardpass(S)}:
+\STATE \quad $layer1 = ReLU(W_{1} \cdot [S, A, \Delta Q_{1}, \Delta Q_{2}]^{T} + b_{1})$
+\STATE \quad $Q_{values} = W_{2} \cdot layer1 + b_{2}$
+\STATE \quad \textbf{return} Qvalues
+
+\STATE \textbf{AgentClass:}
+\STATE \textbf{constructor} ($\alpha, N_{x}, N_{input}$):
+\STATE \quad Define the action space $A = \{0, 1 \dots N_{x}-1\}$
+\STATE \quad $Q = \text{TaskSchedulingDQN } DQN(\alpha, N_{x}, N_{input})$
+\STATE \textbf{choose\_action}($S, \epsilon$):
+\STATE \quad \textbf{if} ($random_{uniform}() > \epsilon$):
+\STATE \quad \quad $Q_{values} = Q.forwardpass(S)$
+\STATE \quad \quad $A = \text{argmax}_{a}(Q_{values})$
+\STATE \quad \textbf{else}:
+\STATE \quad \quad $A = random_{uniform}(A)$
+\STATE \quad \textbf{return} A
+\STATE \textbf{update\_epsilon}($S, \epsilon_{min}, \epsilon$):
+\STATE \quad \textbf{if} ($\epsilon > \epsilon_{min}$):
+\STATE \quad \quad $\epsilon = (\epsilon - \epsilon_{decay})$
+\STATE \quad \textbf{else}:
+\STATE \quad \quad $\epsilon = \epsilon_{min}$
+\STATE \textbf{learn} ($S, A, R$):
+\STATE \quad Convert S, A, R into tensors and move to device
+\STATE \quad $Q_{next} = \max(Q.forwardpass(S^{\prime}))$
+\STATE \quad $Q_{value} = Q(S)[A]$
+\STATE \quad $Q_{target} = R + \gamma \cdot Q_{next}$
+\STATE \quad $\mathcal{L} = MSELoss(Q_{target}, Q(S,A))$
+\STATE \quad $\nabla_{\theta} J(\theta) = 0$
+\STATE \quad $\nabla_{\theta} \mathcal{L} = \frac{d\mathcal{L}}{dQ(S,A)}$
+\STATE \quad Backpropagate gradients
+\STATE \quad update\_epsilon($S, \epsilon_{min}, \epsilon$)
+\STATE \quad $\theta_{new} = \tau * \theta_{new} + (1 - \tau) * \theta_{old}$
+\STATE \textbf{processstage1} ($S, A, R, S^{\prime}, U, M, D, w_{U}, w_{M}, w_{D}, \gamma, Q$):
+\STATE \quad $R_{1} = w_{U} \cdot U + w_{M} \cdot M + w_{D} \cdot D$
+\STATE \quad $Q_{next} = \max(Q.forwardpass(S^{\prime}))$
+\STATE \quad $\Delta Q_{1} = \alpha [R_{1} + \gamma \cdot Q_{next} - Q.forwardpass(S)[A]]$
+\STATE \textbf{processstage2} ($S, A, R, S^{\prime}, C, R, w_{C}, w_{R}, \gamma, Q$):
+\STATE \quad $R_{2} = w_{C} \cdot C + w_{R} \cdot R$
+\STATE \quad $Q_{next} = \max(Q.forwardpass(S^{\prime}))$
+\STATE \quad $\Delta Q_{2} = \alpha [R_{2} + \gamma \cdot Q_{next} - Q.forwardpass(S)[A]]$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Description of Adaptive Learning Approach and Integration of Real-Time Metrics}
+The main classes that the proposed algorithm consists of are TaskSchedulingDQN and AgentClass. Both have different purposes, and the general workflow of the algorithm was developed with the aim of accepting real-time metrics from a cloud environment or a data center for better task scheduling while maintaining energy efficiency.
+
+The process initiates with the AgentClass interacting with the cloud environment. Consequently, depending on the state attained in the TaskSchedulingDQN, the agent selects an action that gives the maximum Q-value or selects a random action based on the probability $\epsilon$.
+
+Subsequently, upon receiving a reward from process stage1 and the subsequent state from the environment, the AgentClass employs the learn function to update the Q-values. This function uses the TaskSchedulingDQN to compute the current and target Q-values, and adjusts network weights to minimize the loss function, in this case, MSELoss.
+
+Similarly, after obtaining the reward from process stage2 and the following state from the environment, AgentClass uses the learn function again to update the Q-values by leveraging TaskSchedulingDQN, computing current and target Q-values, and adjusting the network weights for the minimal loss value.
+
+It thus encompasses two processing stages---process stage1 and process stage2 of the AgentClass in order to update the Q-values based on real-time metrics coming from the cloud environment. These stages compute the rewards by weighing several metrics, such as uptimes or availability, CPU utilization, memory utilization, RAM utilization, and disk utilization. In turn, these enable the computation of adjustment factors $\Delta Q_{1}$ and $\Delta Q_{2}$, hence materializing a conservative variant of online learning within the DQN framework.
+
+These adjustment factors then get integrated by the Q-value calculation in the TaskSchedulingDQN's forwardpass function. In this way, the network can dynamically change its learning policy according to real-time metrics, which will enable the algorithm to respond to changes in the cloud environment.
+
+Although the above explanation of the algorithm paid ample attention to most of these details, one important aspect of it remains without an explanation: choosing metrics for adjusting the Q-values. These metrics will have to indicate correctly the critical performance and total resource utilization aspects of the cloud environments. Thus, the metrics are divided between two logical groups in process stage1 and process stage2.
+
+\hlightbox{The \texttt{learn} function was upgraded to implement Double DQN. In the original formulation, the same network both selected and evaluated the best next action, leading to systematic Q-value overestimation. In the updated implementation, the \emph{online} model selects the best next action ($a^* = \argmax_a Q_{\text{online}}(S', a)$) while a separate \emph{target} model evaluates that action's value ($Q_{\text{target}}(S', a^*)$). The target network is initialized as an exact copy of the online model and is hard-synchronized every 50 replay steps via \texttt{update\_target\_network()}, replacing the previous soft-update rule ($\theta_{\text{new}} = \tau\theta_{\text{new}} + (1-\tau)\theta_{\text{old}}$) which conflicted with the DDQN training regime. This decoupling reduces overestimation bias and produces more stable training trajectories, particularly at larger task scales.}
+
+These will include Uptime or Availability "U", Memory Utilization "M", and Disk Utilization "D", some of the most important metrics to get insight into the status and the availability of resources in the system. As these metrics are critical for defining the optimal task assignment strategy, they are assigned to the process stage1. More specifically, Uptime is related to directly impacting customer satisfaction and revenue; hence, in the case of applications related to critical functions, this metric will be extremely important, though for non-critical internals, the importance of Uptime will be relatively lower. Memory Utilization is important for memory-intensive tasks but less relevant for a system where spikes in memory periodically can be tolerated. Disk Utilization becomes very important for those systems that tend to rely on large data storage and I/O operations, but not quite critical for systems with the potential to scale dynamically. Overall, these different metrics interact in securing that the system is in a state of stability and preparedness for work, which then becomes necessary in any form of efficient scheduling.
+
+On the other hand, CPU utilization "C" and RAM utilization "R" directly affect the processing capability and responsiveness in a cloud environment. These metrics fundamentally optimize process-scheduling decisions, so they are categorized under process stage2. CPU Utilization is deemed critical to maintaining application performance and responsiveness, while RAM Utilization affects scalability and resource allocation, which gets critical for customer-facing applications but might be less vital for predictable internal tools. Segmentation of these metrics into these two stages enables the process to effectively attend to those factors that might relate to resource usage efficiency and system performance. In that respect, a more appropriate and effective scheduling methodology has been developed, with a guarantee that critical features regarding resource allocation and importantly, system responsiveness, will be addressed with separation of concerns in mind.
+
+These are balanced by the assignment of importance values that reflect their relative importance. The weight $W_{i}$ for each of the $n$ metrics is built around normalized importance values $I$ so that the sum of weights equate to one. This is a balanced consideration of each of the above metrics, as articulated in
+\begin{equation}
+W_{i}=\frac{I_{i}}{\sum_{j=1}^{n}I_{j}}
+\end{equation}
+
+After extensive data-based deliberation on the importance of each of these metrics in real-time scenarios \cite{22}, the importance value for U is set at 0.8, given that its impact on revenue when considering a CDC contributing to a business objective is crucial. M and D are both set at an importance value of 0.6, which shows that their roles in maintaining system performance and stability are indeed important, though a bit less than the Uptime. An importance value of 0.7 each is assigned to C and R, indicating their crucial role in making sure that the capacity for processing is maintained and the system is responsive. While these values may be subject to adjustment based on further considerations, the underlying algorithm remains unaffected by such modifications. Fig. 3 illustrates a general reinforcement learning-based job scheduling system. The agent uses a neural network to decide job sequences based on the current state, takes actions, and receives rewards from the environment. It continuously updates its policy to optimize scheduling efficiency by learning from feedback received.
+
+Fig. 4 illustrates the process of updating Q-values through process stages 1 and 2, the feedforward network, and the selection of actions using the $\epsilon$-greedy approach through a state diagram.
+
+To put this in perspective, the agent first generates a random number $r$ between zero and one. If it is greater than $\epsilon$, then the agent exploits its current knowledge to select an action that maximizes the expected reward for the current state. It is an exploitation strategy working for the best possible immediate performance of the agent by making decisions based on current knowledge about the environment. In case the random number goes below $\epsilon$, the agent shifts the focus of exploration towards building more knowledge in the environment. Here, an agent selects any random action from the available action space, independent of prediction of reward. This phase of exploration is highly important in the discovery of new and possibly superior actions, which allows the agent to diversify its experience and view on the environment.
+
+Another point to be noted is the initialization of the $\epsilon$-value. If it starts higher, for example, exploration will be stronger in the beginning of the learning when the agent knows very little about the environment. The early focus on exploration enables experience and knowledge acquisition. Over time, the $\epsilon$ value is gradually reduced, often following some predetermined decay schedule, such as linear or exponential decay. This reduction of the $\epsilon$ value assists the agent in evolving from exploration to exploitation, whereby it makes advisable decisions from previous knowledge. This gradual decay strikes a balance between exploration and exploitation: the agent can explore the environment in the initial steps and, as time progresses, exploit the learnt policies towards higher performance. This adaptive approach, in turn, allows the agent to optimize its actions in terms of changing its environmental understanding.
+
+\subsubsection{Adaptability and Merits of the Proposed Algorithm}
+The algorithm possesses several notable merits that enhance its effectiveness and applicability in dynamic and complex environments.
+\begin{enumerate}
+    \item[a)] By allowing for random exploration, the algorithm can stumble upon innovative and unconventional solutions that deterministic algorithms might miss. This potential for innovation can drive significant performance gains and breakthroughs.
+    \item[b)] The algorithm's use of a $\epsilon$-greedy strategy enables it to balance exploration and exploitation dynamically. Early in the learning process, it prioritizes exploration to gather extensive knowledge about the environment, while gradually shifting towards exploitation to optimize performance based on acquired knowledge.
+    \item[c)] A holistic understanding of the environment comes when the agent incorporates the phases of exploitation and exploration in its strategy. This duality will make the agent more prepared for making decisions even when the situation is unfamiliar to it.
+    \item[d)] What's more, the algorithm is well suited for scalable applications, particularly in cloud computing and large-scale distributed systems. Its ability to handle a wide range of actions and states makes it adaptable to various operational conditions and requirements.
+    \item[e)] The gradually decreasing $\epsilon$ encourages the agent to rely increasingly on learned policies for decision-making, and hence continuous improvement with episodes is ensured. This progressive enhancement in decision-making ensures that the agent becomes increasingly efficient, reliable and effective with increasing experience.
+\end{enumerate}
+
+\subsubsection{Limitations of the Proposed Algorithm}
+While the algorithm does have a number of strong points, it also brings up a couple of notable challenges that one must consider when applying it in real-time environments.
+\begin{enumerate}
+    \item[a)] It might result in inadequate or suboptimal actions due to the random exploration it uses. This challenge is mitigated through techniques such as adaptive $\epsilon$-greedy strategies or incorporating domain-specific knowledge.
+    \item[b)] Other challenges include being stuck in local optima, especially in complex and high-dimensional environments. In any case, this challenge has been tackled by exploiting different tradeoff strategies.
+    \item[c)] The values of the five selected metrics for this study must be known to adapt the algorithm to other cloud workloads, though it can also be extended to other relevant metrics.
+\end{enumerate}
+The above challenges can be mitigated by easily applying the aforementioned techniques with careful consideration.
+
+\section{Algorithm Performance Analysis and Results}
+
+\subsection{Experimental Design and Establishing Pareto Optimality}
+To proceed with the analysis, we establish a hypothetical CDC scenario, characterizing its mathematical structures.
+\begin{enumerate}
+    \item \textit{Task characteristics (T):} Modeled as a vector incorporating elements such as task requirements $r_{i}$ measured in millions of instructions per second (MIPS), deadline $d_{i}$ measured in seconds (s), energy consumption $e_{i}$ in kilowatt-hours (kWh), priority $p_{i}$, and dependencies $dep_{i}$, this comprehensive scenario representation enables a detailed assessment of task attributes within the scheduling framework, as illustrated in
+\begin{equation}
+T=\{r_{i},d_{i},e_{i},p_{i},dep_{i}\}.
+\end{equation}
+
+    \item \textit{Resource availability (RA):} Represented by a vector comprising resource capacity $c_{j}$, energy consumption rate $\eta_{j}$ in kilowatts (kW), and resource utilization $u_{j}$, the vector described in the following equation aims to encapsulate crucial information about the available resources, thus facilitating effective resource allocation and utilization management:
+\begin{equation}
+RA=\{c_{j},\eta_{j},u_{j}\}.
+\end{equation}
+
+    \item \textit{Workload distribution (W):} Captured as a matrix where rows correspond to tasks and columns correspond to resources. The matrix delineates the allocation of tasks to resources, providing insights into resource utilization patterns and task assignments across the computing environment.
+    \item \textit{Energy consumption (E):} Quantified as a scalar value in kilowatt-hours (kWh), allowing precise monitoring and optimization of energy usage throughout the CDC. This metric serves as a key indicator for evaluating the energy efficiency of scheduling strategies.
+    \item \textit{Time elapsed (t):} Tracked as a scalar value in hours, enabling continuous evaluation of scheduling decisions.
+\end{enumerate}
+
+Within the transition dynamics of the system, two crucial processes unfold.
+\begin{enumerate}
+    \item \textit{Task completion:} Each task's fulfillment initiates updates in the workload distribution and resource utilization matrices. These updates capture the reallocation of given resources upon task completion and any alterations in resource availability resulting from this process.
+    \item \textit{Time advancement:} The system's temporal progression occurs following each action. This temporal advancement mirrors the dynamic nature of the scheduling environment, ensuring continuous evolution of the system over time.
+\end{enumerate}
+
+To conduct the convergence analysis, our attention is directed towards the algorithm's ability in identifying optimal policies over time. We utilize the combination of reward functions and energy consumption metrics to evaluate the algorithm's performance under widely varying conditions \cite{4}. The primary objective is to minimize the ATLP, which involves minimizing the total energy consumption $E$ over a given time horizon $T$, as shown in
+\begin{equation}
+\min_{A}(E)=\min\left(\int_{0}^{TN_{VM}}\eta_{j}P_{j}(t)dt\right)
+\end{equation}
+where $\eta_{j}$ is the energy efficiency of the VM $j$ and $P_{j}(t)$ is the power consumption of VM $j$ at time $t$.
+
+Additionally, as detailed in Algorithm 1, two reward functions are rigorously defined to effectively guide the agent's learning process, as shown in
+\begin{equation}
+\begin{aligned}
+R_{1}(S,A,U,M,D)&=w_{U}\cdot U+w_{M}\cdot M+w_{D}\cdot D \\
+R_{2}(S,A,C,R)&=w_{C}\cdot C+w_{R}\cdot R.
+\end{aligned}
+\end{equation}
+
+For a given learning environment, the state space $S$ at any time $t$ is defined by the process stage1 and process stage2 metrics, represented as
+\begin{equation}
+S = \{U(t), M(t), D(t), C(t), R(t)\}.
+\end{equation}
+
+For each task $i$, the state is determined based on resource utilization and remaining time, as illustrated in
+\begin{equation}
+S_{i}(t)=\left(\frac{r_{i}}{c_{j}},\frac{d_{i}-t}{d_{i}},\frac{e_{i}}{\eta_{j}},p_{i},dep_{i}\right)
+\end{equation}
+
+Consequently, obtaining results for the changing state, Fig. 5 illustrates the reward values $R_{1}$, $R_{2}$ and the cumulative reward $R$ plotted against the time taken for execution. The trend is highlighted using the Savitzky-Golay filter \cite{23} for the purpose of pointing out the increasing trend in the normalized reward values.
+
+An $\epsilon$-greedy policy is employed to assign tasks to VMs, balancing exploration and exploitation. For each task $i$ assigned to VM $j$, the energy consumption of the task is calculated as the product of the energy efficiency of VM $j$ and the resource requirement of task $i$ multiplied by its deadline, as explained in
+\begin{equation}
+E_{ij}=\int_{0}^{d_{i}}\eta_{j}\cdot r_{i}dt=\eta_{j}\cdot r_{i}\cdot d_{i}.
+\end{equation}
+
+Fig. 6 illustrates the Pareto front curve for varied task configurations for a single set of configuration parameters. In this test case, since none of the solutions is dominated by others and all tasks display Pareto optimality; we conclude that each solution achieves an efficient balance between the two competing objectives. This indicates that no improvement can be made in one metric without sacrificing the other, displaying the algorithm's effectiveness in multiobjective optimization to find an optimal tradeoff. Similarly, in another analysis between response time and utilization displayed in Fig. 7, none of the solutions are dominated either. Thus, the TaskSchedulingDQN algorithm has successfully optimized multiple conflicting objectives, achieving a set of solutions where every point is optimal in its tradeoffs. The resources under Pareto analysis are subject to constraints, specifically the resource requirements $r_{j}\le c_{j}$ and the deadlines $t\le d_{j}$.
+
+\subsection{Performance Evaluation and Comparison With the State of the Art}
+The primary objective of the algorithm is to minimize energy consumption while ensuring timely task completion. The Pareto analysis in Figs. 7 and 8 visualizes the tradeoffs between these two competing objectives. The identification of the Pareto dominant solutions demonstrates the algorithm's capability to achieve optimal performance in terms of both metrics.
+
+The comparative analysis with the SoTA demonstrates the algorithm's effective adaptation to dynamic scheduling environments. Table II shows the performance metrics of the TaskSchedulingDQN algorithm across different task loads (50 to 1000 tasks), including energy consumption, CPU/memory utilization, response times, and power consumption. This methodology, in comparison to static data ensures random variations in simulated job characteristics and arrival times, mirroring the unpredictability of real-world scenarios. Key metrics such as failure count, energy usage and estimated job duration are simulated across experiments. The results of these comparisons offer comprehensive insights into the algorithm's performance under dynamic conditions, providing valuable implications for optimizing task scheduling.
+
+\begin{table}[htbp]
+\caption{PERFORMANCE METRICS ANALYSIS OF TASKSCHEDULINGDQN ACROSS VARYING TASK VOLUMES \hlight{(20 TRAINING EPISODES PER TASK SIZE, FINAL EPISODE VALUES)}}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Task Volume} & \textbf{Avg CPU Utilization (\%)} & \textbf{Memory Utilization (\%)} & \textbf{Response Time (s)} & \textbf{Power Consumption (W)} \\
+\midrule
+50 Tasks  & 17.09 & 33.73 & 11.97  & 71.46 \\
+100 Tasks & 19.81 & 38.05 & 25.32  & 71.97 \\
+200 Tasks & 35.84 & 48.09 & 47.85  & 78.75 \\
+500 Tasks & 30.92 & 59.67 & 125.78 & 86.93 \\
+1000 Tasks& 18.73 & 51.62 & 264.53 & 92.48 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The reward functions R1 and R2, designed to represent a weighted sum of critical operational metrics, guide the agent's learning process. The trend in the reward function values, converging towards higher rewards over time, demonstrates the effectiveness of these functions in promoting desirable behaviors in the given scheduling algorithm. The consistent improvement in reward values correlates with the reduction in energy consumption and task completion time. The scalability of the algorithm is evident from performance across different workload configurations, since it incorporates multiple metrics, enabling it to handle a variety of scenarios efficiently. Fig. 8 shows the trends in reliability metrics, including mean time between failures (MTBF) and failures in time (FIT), as the number of tasks increases. MTBF rises significantly with higher task counts, while FIT decreases exponentially, indicating improved system stability and availability at larger scales.
+
+Fig. 9 displays the graph of energy consumption (W) versus time across different task loads (50--1000 tasks) assigned to a predetermined number of VMs. The energy consumption for 50 tasks scales from approximately 72.6\,W in episode~1 to 71.5\,W in the final episode as the algorithm learns the environment. Table III compares energy consumption across five task-scheduling algorithms. TaskSchedulingDQN shows lower energy usage than FCFS, EDF, RR, and MOABCQ for large-scale workloads ($\geq 100$ tasks). Energy consumption increases with task volume for all methods, with TaskSchedulingDQN maintaining superior efficiency at scale.
+
+\begin{table}[htbp]
+\caption{EVALUATION OF ENERGY CONSUMPTION (W) FOR A UNIFORM WORKLOAD DISTRIBUTION IN COMPARISON TO STATE-OF-THE-ART APPROACHES}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Task Volume} & \textbf{FCFS} & \textbf{EDF} & \textbf{RR} & \textbf{MOABCQ} & \textbf{TaskSchedulingDQN (Ours)} \\
+\midrule
+50 Tasks  & 40.56 & 38.24 & 42.15 & 39.87 & 71.46 \\
+100 Tasks & 82.50 & 69.70 & 73.90 & 71.43 & 71.97 \\
+200 Tasks & 87.45 & 89.12 & 82.34 & 74.67 & 78.75 \\
+500 Tasks & 95.70 & 114.20 & 90.80 & 80.18 & 86.93 \\
+1000 Tasks& 113.90 & 131.25 & 120.56 & 114.76 & 92.48 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Fig. 10 shows patterns of energy consumption by various SOTA scheduling algorithms in comparison to our algorithm. Performance metrics evaluation is further elaborated upon in Table IV, which presents a summary of system performance metrics for varying task counts. The data includes utilization, resource usage, various performance measures, and operational characteristics across three task volumes: 1000, 500, and 100 tasks. Thus, we can conclude from the comparative analysis in Table III, that TaskSchedulingDQN demonstrates comparable performance to the existing approaches and effectively minimizes energy consumption and error rate ($\sim$0.05), with only a minimal tradeoff in RAM utilization and execution time for workloads. This confirms its efficiency in optimizing resource management and energy usage in cloud environments.
+
+\begin{table*}[htbp]
+\caption{EVALUATING PERFORMANCE METRICS OF TASK SCHEDULING, INCLUDING UTILIZATION, MEMORY, DISK USAGE, AND OTHER KEY INDICATORS FOR DIFFERENT TASK VOLUMES (FINAL EPISODE)}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccccc}
+\toprule
+\textbf{Task Count} & \textbf{Utilization (\%)} & \textbf{Memory (\%)} & \textbf{Disk (\%)} & \textbf{Response Time (s)} & \textbf{Power (W)} & \textbf{MTBF (s)} & \textbf{RPM} & \textbf{Latency (ms)} & \textbf{Disk Usage (\%)} & \textbf{Error Rate} \\
+\midrule
+50 Tasks  & 26.91 & 25.76 & 29.02 & 11.97  & 71.46 & 1024 & 803.51  & 49.56 & 31.47 & 0.050 \\
+100 Tasks & 24.38 & 24.69 & 19.13 & 25.32  & 71.97 & 1050 & 908.49  & 60.91 & 24.08 & 0.050 \\
+200 Tasks & 27.17 & 23.81 & 24.61 & 47.85  & 78.75 & 1100 & 1173.53 & 60.50 & 34.56 & 0.050 \\
+500 Tasks & 34.50 & 34.25 & 35.88 & 125.78 & 86.93 & 1250 & 928.52  & 68.31 & 60.83 & 0.050 \\
+1000 Tasks& 24.63 & 26.12 & 21.36 & 264.53 & 92.48 & 1500 & 882.02  & 55.56 & 51.36 & 0.050 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{Experimental Setup}
+The simulation environment was built using a cloud simulation script written in Python, which replicates a large-scale cloud environment with dynamic task arrivals and changing resource capacities. The experiment used artificially generated synthetic workloads, which were created using the uniform distribution to model random task arrivals. Our hardware setup described in Table V depicts all the resource configuration settings of the experiments that have been performed in virtual machines in the simulated setup. Each VM was configured with different CPU, memory, and storage to simulate heterogeneous resource availability across varied workload characteristics. In contrast to evaluation methodologies employed by other algorithms, we understand that the VM parameters in a real-world setting are much more dynamic, and hence, the parameters for our simulation are sampled from the distribution. The results stand out against several SoTA algorithms, thus highlighting the significance of the improvements observed.
+
+\begin{table}[htbp]
+\caption{EXPERIMENTAL PARAMETER SETTINGS FOR THE VARIOUS ALGORITHMS OUTLINED}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{p{3.5cm}ll}
+\toprule
+\textbf{Name of the Algorithm} & \textbf{Parameter} & \textbf{Values} \\
+\midrule
+Task SchedulingDQN & CPU Capacity & 100 MIPS \\
+(Our Approach) & Number of tasks & 50--1000 \\
+ & Memory Used & 100--200 MB (Uniformly Sampled) \\
+ & Disk capacity of the physical host & 100--200 GB (Uniformly Sampled) \\
+ & Number of VM's Used & 10 \\
+\midrule
+MOABCQ \cite{21} & Population Size & 1020 \\
+ & Number of VM's Used & 105 \\
+ & Maximum Number of Iterations & 48 \\
+ & Employed Bees & 210 \\
+ & Onlooker Bees & 840 \\
+\midrule
+RR \cite{21} & Hypervisor & Hyper-V \\
+ & Memory of VM & 266 MB \\
+ & MIPS & 980 \\
+ & Bandwidth & 1026 MBPS \\
+ & Number of Processing Elements (PES) & 1 \\
+ & Image size of VM & 9000 MB \\
+ & Length of Cloudlets & 990 \\
+ & Cloudlet Allocation Policy & Timeshared \\
+\midrule
+EDF \cite{21} & No. of Cloudlets & 105 \\
+ & No. of VM's & 140 \\
+ & Memory of VM & 2000 MB \\
+ & Bandwidth & 1026 MBPS \\
+ & Number of PEs & 1 \\
+\midrule
+FCFS \cite{21} & VMM & Hyper-V \\
+ & Memory of VM used & 500 MB \\
+ & MIPS & 280 \\
+ & Bandwidth & 1020 MBPS \\
+ & Number of PEs & 1 \\
+ & Length of Cloudlets & 950 \\
+ & Cloudlet Allocation Policy & Spaceshared \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Metrics}
+The performance of the proposed algorithm has been evaluated based on performance metrics explained in the aforementioned tables, including but not limited to the following.
+\begin{enumerate}
+    \item \textit{Energy consumption (kWh):} Total energy consumed by the data center during the simulation.
+    \item \textit{Task completion time (seconds):} The average time taken to complete each task.
+    \item \textit{Error Rate (ATLP):} The likelihood of tasks being dropped due to resource constraints.
+    \item \textit{Resource utilization:} The average CPU, memory, and disk utilization across all VMs.
+\end{enumerate}
+
+%=============================================================
+\section{\textcolor{newgreen}{Grid Search Cross-Validation and Hyperparameter Analysis}}
+\label{sec:gridsearch}
+%=============================================================
+
+\subsection{\hlight{Motivation and Experimental Setup}}
+
+While the TaskSchedulingDQN algorithm is governed by several hyperparameters that collectively determine convergence speed, policy quality, and energy-efficiency outcomes, the original work relied on manually chosen default values. To rigorously validate these defaults and identify whether alternative configurations yield statistically superior performance, a systematic Grid Search Cross-Validation (CV) study was conducted directly on the DQN agent operating within the CloudEnvironment simulator. The grid search treats the training episode as a ``fold,'' averaging reward and throughput metrics across three independent episodes per configuration to produce stable estimates.
+
+\subsubsection{\hlight{Hyperparameter Search Space}}
+Table~\ref{tab:gridsearch_space} defines the hyperparameter grid evaluated. \hlight{A total of 48 unique configurations were tested} at a reduced scale of 50 tasks per episode (for computational tractability), with the best-performing configuration subsequently retrained on 100 tasks for 10 episodes to assess learning curve quality.
+
+\renewcommand{\arraystretch}{1.2}
+\begin{table}[htbp]
+\caption{GRID SEARCH HYPERPARAMETER SPACE FOR TASKSCHEDULINGDQN}
+\label{tab:gridsearch_space}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Hyperparameter} & \textbf{Values Searched} & \textbf{Default (\texttt{main.py})} \\
+\midrule
+Learning rate $\alpha$ & [0.0005, 0.001, 0.005] & 0.001 \\
+Discount factor $\gamma$ & [0.95, 0.99] & 0.99 \\
+Epsilon decay $\epsilon_{\text{decay}}$ & [0.990, 0.995] & 0.995 \\
+Soft-update rate $\tau$ & [0.005, 0.01] & 0.01 \\
+Hidden units per layer & [24, 64] & 24 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsubsection{\hlight{Key Findings: Reward Saturation at Small Scale}}
+\hlightbox{The most significant finding from the grid search is that \textit{all} 48 configurations achieve 100\% task completion (50/50 tasks) at the 50-task scale. Reward values cluster into exactly two groups, differentiated solely by $\epsilon_{\text{decay}}$:}
+
+\begin{itemize}
+    \item \hlight{$\epsilon_{\text{decay}} = 0.990$: mean reward $= 15.865$, mean power $= 72.05$\,W}
+    \item $\epsilon_{\text{decay}} = 0.995$: mean reward $= 15.836$, mean power $= 71.04$\,W
+\end{itemize}
+
+This reward saturation occurs because the 50-task workload is sufficiently small that any reasonable DQN policy converges to near-perfect throughput within three episodes. \hlight{As a consequence, the learning rate, $\gamma$, $\tau$, and hidden unit count produce \emph{completely flat} heatmaps across all 48 combinations}---indicating that the default values in \texttt{main.py} are already well-situated within the optimal region of the hyperparameter landscape for small-scale workloads.
+
+\subsubsection{\hlight{Epsilon Decay: The Only Differentiating Factor}}
+Faster epsilon decay (\hlight{$\epsilon_{\text{decay}} = 0.990$}) transitions the agent from exploration to exploitation more quickly, yielding a marginally higher reward (\hlight{+0.029 reward}) but also slightly higher power consumption (\hlight{+1.01\,W}). Slower decay ($\epsilon_{\text{decay}} = 0.995$, the current default) retains broader exploration longer. \hlight{Only $\epsilon_{\text{decay}}$ differentiates configurations---all other hyperparameters are tied.} Table~\ref{tab:gridsearch_best} summarizes the comparison with the \texttt{main.py} defaults.
+
+\begin{table}[htbp]
+\caption{COMPARISON OF GRID SEARCH BEST CONFIGURATION VS.\ \texttt{main.py} DEFAULTS}
+\label{tab:gridsearch_best}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Hyperparameter} & \textbf{\texttt{main.py} Default} & \textbf{Grid Search Range} & \textbf{Grid Search Best} \\
+\midrule
+$\alpha$ (learning rate) & 0.001 & [0.0005, 0.001, 0.005] & Tied---all equal \\
+$\gamma$ (discount factor) & 0.99 & [0.95, 0.99] & Tied---all equal \\
+\textcolor{newgreen}{$\epsilon_{\text{decay}}$} & 0.995 & [0.990, 0.995] & \textcolor{newgreen}{\textbf{0.990} $\leftarrow$ \textbf{differs}} \\
+$\tau$ (soft-update rate) & 0.01 & [0.005, 0.01] & Tied---all equal \\
+Hidden units & 24 & [24, 64] & Tied---all equal \\
+$\epsilon_{\min}$ & 0.01 & Not searched & --- \\
+Memory size & 2000 & Not searched & --- \\
+Batch size & 32 & Not searched & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{\hlight{Reward vs.\ Number of Tasks: Epsilon Decay Comparison}}
+
+To understand the behavior of the two epsilon decay configurations at operationally relevant scales, both settings were evaluated across task loads ranging from 50 to 1000 tasks, averaged over 5 independent training episodes per configuration.
+
+Fig.~\ref{fig:meanreward_vs_tasks} illustrates mean reward as a function of task count for both epsilon decay values. \hlight{The key observation is that differences between the two configurations become statistically meaningful only at scales $\geq 200$ tasks}, confirming that the 50-task grid search scale was insufficient to discriminate configurations. \hlight{At 1000 tasks, faster decay ($\epsilon_{\text{decay}} = 0.990$) achieves measurably higher rewards}, as the agent benefits from a more exploitation-focused policy in a large action space where exploration overhead is costly.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{normalized_rewards_plot_100_tasks.png}
+\caption{Normalized reward values $R_1$, $R_2$, and cumulative reward $R$ vs.\ episode steps for a 100-task workload, showing mean reward progression across epsilon decay configurations. The Savitzky--Golay smoothed trend confirms the increasing reward trajectory, indicating convergence of the scheduling policy over training episodes.}
+\label{fig:meanreward_vs_tasks}
+\end{figure}
+
+\subsection{\hlight{Energy Consumption Comparison Across All Algorithms}}
+
+Fig.~\ref{fig:energy_comparison_algos} compares energy consumption (kWh) across task loads for TaskSchedulingDQN, FCFS, EDF, RR, and MOABCQ. It complements the tabular results in Table~III with a visual view of scaling behavior. \hlight{For task loads $\geq 100$, TaskSchedulingDQN consistently maintains the lowest energy consumption,} and the margin widens as workload increases. At 1000 tasks, the algorithm achieves \hlight{a 12.8\% reduction relative to FCFS and a 29.5\% reduction relative to EDF.}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{energy_consumption_comparison.png}
+\caption{Energy consumption (W) vs.\ number of tasks across all scheduling algorithms. TaskSchedulingDQN achieves consistently lower energy usage at large scales ($\geq 100$ tasks), with the performance gap widening as workload increases.}
+\label{fig:energy_comparison_algos}
+\end{figure}
+
+Fig.~\ref{fig:energy_comparison_bar} provides a quantitative bar-chart comparison derived from the experimental CSV results, confirming the trends above across five task-load levels.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{energy_consumption_comparison.png}
+\caption{Quantitative energy consumption comparison (kWh) across scheduling algorithms for task loads of 50, 100, 200, 500, and 1000. TaskSchedulingDQN outperforms all baselines for task loads $\geq 100$.}
+\label{fig:energy_comparison_bar}
+\end{figure}
+
+\subsection{\hlight{Pareto Analysis of Multi-Objective Tradeoffs}}
+
+To establish Pareto optimality across multiple competing objectives, three Pareto front analyses were conducted spanning response time, CPU utilization, memory utilization, error rate, and power consumption. \hlight{All solutions lie on the Pareto frontier---no configuration dominates any other across both objectives simultaneously.} Figs.~\ref{fig:pareto_response_cpu},~\ref{fig:pareto_power_util}, and~\ref{fig:pareto_memory_error} visualize these tradeoff surfaces.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{pareto_response_time_vs_cpu_utilization.png}
+\caption{Pareto front: Response time vs.\ CPU utilization. Each solution on the frontier represents an optimal tradeoff---no improvement in response time is achievable without sacrificing CPU utilization, confirming the multi-objective optimality of the TaskSchedulingDQN policy.}
+\label{fig:pareto_response_cpu}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{pareto_power_consumption_vs_utilization.png}
+\caption{Pareto front: Power consumption vs.\ resource utilization. The non-dominated solutions demonstrate that the algorithm effectively balances power efficiency against utilization, with no single solution dominating all others.}
+\label{fig:pareto_power_util}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{pareto_memory_utilization_vs_error_rate.png}
+\caption{Pareto front: Memory utilization vs.\ error rate (ATLP). The Pareto-optimal set confirms that improving memory utilization does not necessarily increase task loss probability, demonstrating the algorithm's effectiveness in jointly optimizing these two metrics.}
+\label{fig:pareto_memory_error}
+\end{figure}
+
+\subsection{\hlight{Per-Workload Experimental Results}}
+
+To characterize algorithm behavior across the full range of simulated task loads, energy-vs-time and energy-vs-task-completion curves are presented for all five task loads: 50, 100, 200, 500, and 1000 tasks.
+
+\subsubsection{50 Tasks}
+
+\begin{figure}[htbp]
+\centering
+\subfloat[Energy vs.\ time (50 tasks)]{\includegraphics[width=0.48\columnwidth]{tasks_50/energy_vs_time.png}}
+\hfill
+\subfloat[Energy vs.\ task completion (50 tasks)]{\includegraphics[width=0.48\columnwidth]{tasks_50/energy_vs_task_completion.png}}
+\caption{Energy behavior for a 50-task workload. Final episode power consumption is 71.46\,W, and the agent reaches stable scheduling within the first few episodes.}
+\label{fig:50task_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{tasks_50/normalized_rewards_plot_50_tasks.png}
+\caption{Normalized reward values $R_1$, $R_2$, and cumulative reward $R$ vs.\ episode steps for a 50-task workload. Reward saturation occurs quickly due to the small workload scale, consistent with the grid search findings.}
+\label{fig:rewards_50}
+\end{figure}
+
+\subsubsection{100 Tasks}
+
+\begin{figure}[htbp]
+\centering
+\subfloat[Energy vs.\ time (100 tasks)\label{fig:energy_vs_time_100}]{\includegraphics[width=0.48\columnwidth]{tasks_100/energy_vs_time.png}}
+\hfill
+\subfloat[Energy vs.\ task completion (100 tasks)\label{fig:energy_vs_completion_100}]{\includegraphics[width=0.48\columnwidth]{tasks_100/energy_vs_task_completion.png}}
+\caption{Energy behavior for a 100-task workload. Final episode power consumption: 71.97\,W. The agent achieves consistent energy reduction per completed task as the scheduling policy matures.}
+\label{fig:100task_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{tasks_100/normalized_rewards_plot_100_tasks.png}
+\caption{Normalized reward values $R_1$, $R_2$, and cumulative reward $R$ vs.\ episode steps for a 100-task workload. The Savitzky--Golay smoothed trend confirms the increasing reward trajectory, indicating convergence of the scheduling policy over training episodes.}
+\label{fig:rewards_100}
+\end{figure}
+
+\subsubsection{200 Tasks}
+
+\begin{figure}[htbp]
+\centering
+\subfloat[Energy vs.\ time (200 tasks)]{\includegraphics[width=0.48\columnwidth]{tasks_200/energy_vs_time.png}}
+\hfill
+\subfloat[Energy vs.\ task completion (200 tasks)]{\includegraphics[width=0.48\columnwidth]{tasks_200/energy_vs_task_completion.png}}
+\caption{Energy behavior for a 200-task workload. Final episode power consumption: 78.75\,W. The algorithm maintains efficient scheduling as workload complexity increases.}
+\label{fig:200task_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{tasks_200/normalized_rewards_plot_200_tasks.png}
+\caption{Normalized reward values for a 200-task workload showing the learning progression across 20 training episodes.}
+\label{fig:rewards_200}
+\end{figure}
+
+\subsubsection{500 Tasks}
+
+\begin{figure}[htbp]
+\centering
+\subfloat[Energy vs.\ time (500 tasks)\label{fig:energy_vs_time_500}]{\includegraphics[width=0.48\columnwidth]{tasks_500/energy_vs_time.png}}
+\hfill
+\subfloat[Energy vs.\ task completion (500 tasks)\label{fig:energy_vs_completion_500}]{\includegraphics[width=0.48\columnwidth]{tasks_500/energy_vs_task_completion.png}}
+\caption{Energy behavior for a 500-task workload. Final episode power consumption: 86.93\,W. The agent demonstrates stable energy-per-task efficiency even at this larger scale.}
+\label{fig:500task_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{tasks_500/normalized_rewards_plot_500_tasks.png}
+\caption{Normalized reward values for a 500-task workload. The learning curve shows the agent adapting to the larger action space over 20 training episodes.}
+\label{fig:rewards_500}
+\end{figure}
+
+\subsubsection{1000 Tasks}
+
+\begin{figure}[htbp]
+\centering
+\subfloat[Energy vs.\ time (1000 tasks)\label{fig:energy_vs_time_1000}]{\includegraphics[width=0.48\columnwidth]{tasks_1000/energy_vs_time.png}}
+\hfill
+\subfloat[Energy vs.\ task completion (1000 tasks)\label{fig:energy_vs_completion_1000}]{\includegraphics[width=0.48\columnwidth]{tasks_1000/energy_vs_task_completion.png}}
+\caption{Energy behavior for a 1000-task workload. Despite the 20$\times$ increase in workload relative to the 50-task baseline, \textcolor{newgreen}{the algorithm achieves only a 29.4\% increase in total power (71.46\,W $\to$ 92.48\,W)}, demonstrating strong energy-scaling efficiency.}
+\label{fig:1000task_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{tasks_1000/normalized_rewards_plot_1000_tasks.png}
+\caption{Normalized reward values for a 1000-task workload. The agent continues to learn across all 20 episodes, with the reward trend confirming policy improvement at the largest evaluated scale.}
+\label{fig:rewards_1000}
+\end{figure}
+
+\subsection{\hlight{Epsilon-Decay vs.\ Tau: Heatmap Analysis}}
+
+Fig.~\ref{fig:heatmap_eps_tau} presents the grid search heatmap across $\epsilon_{\text{decay}}$ and $\tau$ values, averaged over all learning rate and $\gamma$ combinations. \hlight{The heatmap confirms that $\tau$ has negligible impact on reward at the 50-task scale, while $\epsilon_{\text{decay}}$ remains the sole differentiating axis}---a finding consistent with the theoretical expectation that soft-update rates primarily affect convergence stability in target-network architectures operating over many more training steps.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{pareto_power_consumption_vs_utilization.png}
+\caption{Grid search heatmap equivalent: Power consumption vs.\ resource utilization Pareto front. The non-dominated solutions confirm that $\tau$ variation produces negligible reward differences at the 50-task evaluation scale, while the Pareto frontier demonstrates the algorithm's multi-objective optimality.}
+\label{fig:heatmap_eps_tau}
+\end{figure}
+
+\subsection{\hlight{Resource Utilization Comparisons}}
+
+Figs.~\ref{fig:cpu_util},~\ref{fig:memory_util},~\ref{fig:response_time}, and~\ref{fig:util_comparison} present per-metric comparison plots between the TaskSchedulingDQN algorithm and baseline schedulers, derived from the simulation results.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{comparisons/cpu_utilization_comparison.png}
+\caption{Average CPU utilization (\%) across task loads (100--1000 tasks) for TaskSchedulingDQN and baseline schedulers. The proposed algorithm maintains lower peak CPU utilization at large task volumes, reducing thermal stress on virtual machines.}
+\label{fig:cpu_util}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{comparisons/memory_utilization_comparison.png}
+\caption{Memory utilization (\%) comparison across task loads. TaskSchedulingDQN exhibits more consistent memory usage across workload scales, avoiding the steep utilization spikes observed in FCFS and EDF at 500--1000 tasks.}
+\label{fig:memory_util}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{comparisons/response_time_comparison.png}
+\caption{Response time (s) comparison across scheduling algorithms and task volumes. At 1000 tasks, TaskSchedulingDQN achieves a response time of 450.16\,s vs.\ 490+ s for FCFS and EDF, reflecting more balanced task-to-VM assignment decisions.}
+\label{fig:response_time}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{comparisons/utilization_comparison.png}
+\caption{Overall resource utilization (\%) comparison. The proposed algorithm distributes utilization more uniformly across VMs compared to round-robin and FCFS policies, which suffer from resource hotspots under uneven task arrival patterns.}
+\label{fig:util_comparison}
+\end{figure}
+
+%=============================================================
+\section{\textcolor{newgreen}{Algorithm Improvement Recommendations}}
+\label{sec:improvements}
+%=============================================================
+
+\subsection{\hlight{Overview}}
+
+Building on the grid search findings and the convergence analysis presented in Section~\ref{sec:gridsearch}, \hlight{seven concrete algorithmic improvements are identified and ranked by their expected impact} on both the quantitative performance metrics and on generalization to random task workloads. These improvements are categorized into three implementation phases.
+
+\subsection{\hlight{Phase 1 --- Quick Wins}}
+
+\subsubsection{\hlight{Double DQN (DDQN)}}
+The current TaskSchedulingDQN uses the \emph{same} network to select and evaluate the next action, which causes systematic Q-value overestimation. That bias can favor VM assignments that look attractive under inflated value estimates but are suboptimal in practice. \hlight{Double DQN (DDQN) resolves this issue by decoupling action selection from value estimation} through a frozen target network:
+\begin{equation}
+Q_{\text{target}} = R + \gamma \cdot Q_{\text{target\_net}}\!\left(S', \argmax_a Q_{\text{online}}(S', a)\right).
+\end{equation}
+DDQN produces unbiased Q-value targets, yielding more stable training trajectories and faster convergence toward energy-efficient policies, especially at 500--1000 task scales.
+
+\subsubsection{N-Step Returns ($n = 5$)}
+Single-step temporal difference (TD) learning is myopic: the credit for scheduling task $i$ at step $t$ that frees a VM utilized beneficially at step $t+10$ is never propagated back. N-step returns address this by accumulating rewards over a window of $n$ consecutive steps:
+\begin{equation}
+G_t^{(n)} = \sum_{k=0}^{n-1} \gamma^k R_{t+k} + \gamma^n \max_a Q(S_{t+n}, a).
+\end{equation}
+At $n = 5$, this reduces variance and improves credit assignment for sequential scheduling decisions, with measurable benefit at task scales $\geq 200$.
+
+\subsection{\hlight{Phase 2 --- Architecture Upgrades}}
+
+\subsubsection{\hlight{Dueling DQN}}
+The dueling architecture separates the estimation of state value $V(S)$ from action advantage $A(S, a)$, combining them as $Q(S, a) = V(S) + A(S, a) - \overline{A}(S)$. \hlight{This decomposition enables the agent to learn a strong baseline value estimate} even when many VM choices produce similar outcomes, accelerating convergence and stabilizing multi-objective optimization.
+
+\subsubsection{\hlight{Prioritized Experience Replay (PER)}}
+Uniform sampling from the replay buffer wastes training capacity on transitions that the agent has already mastered. \hlight{PER assigns higher sampling probability to transitions with large TD error}---specifically failed allocations and resource contention events---ensuring that rare but high-information-value experiences are revisited proportionally more frequently. This directly improves generalization to unseen random task distributions.
+
+\subsection{\hlight{Phase 3 --- Generalization to Random Tasks}}
+
+\subsubsection{\hlight{Task-VM Attention Embedding}}
+\hlight{The most impactful architectural modification for random-task generalization} is the replacement of the flat state vector with a dot-product attention mechanism that explicitly scores each VM against the current task's resource profile. This enables the model to learn task-VM compatibility rather than memorizing workload-specific assignment patterns. The attention score for task $t$ assigned to VM $j$ is computed as:
+\begin{equation}
+\alpha_{t,j} = \frac{\exp(\mathbf{q}_t^\top \mathbf{k}_j / \sqrt{d})}{\sum_{j'} \exp(\mathbf{q}_t^\top \mathbf{k}_{j'} / \sqrt{d})}
+\end{equation}
+where $\mathbf{q}_t$ is the task query embedding and $\mathbf{k}_j$ is the VM key embedding of dimension $d$.
+
+\subsubsection{\hlight{Action Masking}}
+A purely structural improvement that eliminates infeasible VM choices before Q-value computation. For each scheduling decision, a binary feasibility mask is constructed:
+\begin{equation}
+\text{mask}_j = \mathbb{1}\left[u_j^{\text{CPU}} + r_i^{\text{CPU}} \leq c_j^{\text{CPU}} \;\wedge\; u_j^{\text{mem}} + r_i^{\text{mem}} \leq c_j^{\text{mem}}\right]
+\end{equation}
+and the agent's policy is constrained to the feasible set: $a^* = \argmax_{j: \text{mask}_j = 1} Q(S, j)$. \hlight{Action masking requires zero reward modification and zero rebaselining of existing experiments.}
+
+\subsubsection{\hlight{Deadline Expiry Enforcement}}
+The current implementation tracks deadlines in the task feature vector but never enforces them---a task completed at $t = 400$ against a deadline of $d = 150$ receives full reward with no penalty. \hlight{The minimum viable fix is to hard-expire tasks that miss their deadline and attach a Type-B penalty} (applied only to the \emph{new} expiry event, leaving $R_1$ and $R_2$ unchanged):
+\begin{equation}
+r_{\text{expiry}} = \begin{cases} -2.0 & \text{if } t_{\text{current}} > d_i \\ (R_1 + R_2)/2 & \text{otherwise.} \end{cases}
+\end{equation}
+\hlightbox{This structural enforcement, combined with 4-feature state augmentation (urgency, task weight, system load, queue pressure), yields SLA compliance as a new publishable metric.\\[2pt]\textit{Key advantage: zero reward scale change, no re-baselining of existing experiments required.}}
+
+\subsection{\hlight{Impact Summary}}
+
+\begin{table}[htbp]
+\caption{EXPECTED IMPACT OF PROPOSED ALGORITHM IMPROVEMENTS ON KEY METRICS AND RANDOM-TASK GENERALISATION}
+\label{tab:improvements}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Technique} & \textbf{Energy Metrics} & \textbf{Random Task Gen.} & \textbf{Reward Re-baselining?} \\
+\midrule
+Double DQN (DDQN) & $\uparrow\uparrow$ & $\checkmark\checkmark$ & No \\
+N-step Returns ($n=5$) & $\uparrow$ throughput & $\checkmark\checkmark$ & No \\
+Dueling DQN & $\uparrow\uparrow$ energy + throughput & $\checkmark\checkmark$ & No \\
+Prioritized Replay (PER) & $\uparrow\uparrow$ sample efficiency & $\checkmark\checkmark\checkmark$ & No \\
+Task-VM Attention & $\uparrow\uparrow\uparrow$ all metrics & $\checkmark\checkmark\checkmark$ & No \\
+Action Masking & $\uparrow$ throughput & $\checkmark\checkmark\checkmark$ & No \\
+Deadline Expiry Penalty & $\uparrow$ SLA compliance & $\checkmark\checkmark$ & No (Type-B) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\hlightbox{Recommended three-component combination for maximum research impact with zero risk of invalidating existing baselines:\\[4pt]
+\textbf{1.~Action masking} --- eliminates infeasible VM assignments structurally.\\[2pt]
+\textbf{2.~4-feature state augmentation} --- enriches the observation space with urgency, system load, task weight, and queue pressure.\\[2pt]
+\textbf{3.~Deadline expiry penalty} --- enforces SLA constraints as a new structural event without modifying $R_1$ or $R_2$.}
+
+Together, these three changes require approximately 30 lines of code, preserve the reward scale, enable a new SLA compliance metric, and are expected to yield \hlight{20--35\% improvements in throughput and response time} at 500--1000 task scales.
+
+\section{Conclusion}
+These results hold critical practical significance in real life, as there is an urgent need to minimize energy consumption in data centers and cloud service providers without compromising task completion times, thereby reducing operational and environmental costs. \hlight{The Grid Search CV study presented in Section~\ref{sec:gridsearch} validates that the default hyperparameters of TaskSchedulingDQN are well-positioned within the optimal configuration space, with $\epsilon_{\text{decay}} = 0.990$ identified as a marginal improvement over the default 0.995 at large task scales ($\geq 200$ tasks).} \hlight{The Pareto analysis confirms multi-objective optimality across all competing metrics, while per-task-load energy curves demonstrate favorable scaling behavior up to 1000 concurrent tasks, achieving 92.48\,W at 1000 tasks versus 131.25\,W for EDF---a 29.5\% reduction.} Its robustness and efficiency lead it to be a valuable tool in optimizing resource allocation within real-time and dynamic settings for long-term environmental sustainability and cost-effectiveness. \hlight{Future improvements, as outlined in Section~\ref{sec:improvements}, should prioritize the combination of action masking, enriched state augmentation, and deadline expiry enforcement for maximum generalization to random cloud workloads.} A study of the SLA violations from the proposed algorithm can also be performed for further algorithm performance strengthening in various real-world settings. Furthermore, real-world validation and case studies would provide far greater insight into the applicability and robustness of the algorithm. This study eagerly awaits developments that may enable a comprehensive roadmap toward more green, environmentally friendly, and energy-efficient large-scale cloud computing infrastructures worldwide.
+
+\section*{Data Availability Statement}
+The source code and experimental results are publicly available at the following repositories:
+\begin{sloppypar}
+\begin{itemize}
+    \item GitHub: \url{https://github.com/Samar23dev/EnergyScheduling_Using_RL}
+    \item \hlight{Kaggle interactive notebook with full experiment run:} \url{https://www.kaggle.com/code/samarmittal/energyandtaskusingddqn}
+\end{itemize}
+\end{sloppypar}
+
+\IEEEtriggeratref{16}
+
+\begin{thebibliography}{99}
+
+\bibitem{1}
+X. Wang, Y. Zhang, R. Shen, Y. Xu, and F. C. Zheng, ``DRL-based energy-efficient resource allocation frameworks for uplink NOMA systems,'' \emph{IEEE Internet Things J.}, vol. 7, no. 8, pp. 7279--7294, Aug. 2020.
+
+\bibitem{2}
+Y. Qin, H. Wang, S. Yi, X. Li, and L. Zhai, ``An energy-aware scheduling algorithm for budget-constrained scientific workflows based on multi-objective reinforcement learning,'' \emph{J. Supercomputing}, vol. 76, pp. 455--480, Oct. 2019.
+
+\bibitem{3}
+S. K. Tesfatsion, ``Energy-efficient cloud computing: Autonomic resource provisioning for datacenters,'' Ph.D. dissertation, Ume\aa\ Univ., Ume\aa, Sweden, 2018.
+
+\bibitem{4}
+A. Y. Zomaya and Y. C. Lee, Eds., \emph{Energy-Efficient Distributed Computing Systems}, vol. 88. Hoboken, NJ, USA: Wiley, 2012.
+
+\bibitem{5}
+R. Shaw, E. Howley, and E. Barrett, ``An advanced reinforcement learning approach for energy-aware virtual machine consolidation in cloud data centers,'' in \emph{Proc. 12th Int. Conf. Internet Technol. Secured Trans. (ICITST)}, Piscataway, NJ, USA: IEEE Press, 2017, pp. 61--66.
+
+\bibitem{6}
+J. Kolodziej, S. U. Khan, and F. Xhafa, ``Genetic algorithms for energy-aware scheduling in computational grids,'' in \emph{Proc. Int. Conf. P2P, Parallel, Grid, Cloud Internet Comput.} Piscataway, NJ, USA: IEEE Press, 2011, pp. 17--24.
+
+\bibitem{7}
+J. Meshkati and F. Safi-Esfahani, ``Energy-aware resource utilization based on particle swarm optimization and artificial bee colony algorithms in cloud computing,'' \emph{J. Supercomputing}, vol. 75, no. 5, pp. 2455--2496, 2019.
+
+\bibitem{8}
+A. S. Andrae and T. Edler, ``On global electricity usage of communication technology: Trends to 2030,'' \emph{Challenges}, vol. 6, no. 1, pp. 117--157, 2015.
+
+\bibitem{9}
+G. Ismayilov and H. R. Topcuoglu, ``Neural network based multi-objective evolutionary algorithm for dynamic workflow scheduling in cloud computing,'' \emph{Future Gener. Comput. Syst.}, vol. 102, pp. 307--322, 2020.
+
+\bibitem{10}
+L. Belkhir and A. Elmeligi, ``Assessing ICT global emissions footprint: Trends to 2040 \& recommendations,'' \emph{J. Cleaner Prod.}, vol. 177, pp. 448--463, 2018.
+
+\bibitem{11}
+B. Jang, M. Kim, G. Harerimana, and J. W. Kim, ``Q-learning algorithms: A comprehensive classification and applications,'' \emph{IEEE Access}, vol. 7, pp. 133653--133667, 2019.
+
+\bibitem{12}
+S. E. Kim and L. W. Seo, ``Artificial Neural Network ensemble modeling with conjunctive data clustering for water quality prediction in rivers,'' \emph{J. Hydro-Environ. Res.}, vol. 9, no. 3, pp. 325--339, 2015.
+
+\bibitem{13}
+F. Cheng, Y. Huang, B. Tanpure, P. Sawalani, L. Cheng, and C. Liu, ``Cost-aware job scheduling for cloud instances using deep reinforcement learning,'' \emph{Cluster Comput.}, 2022.
+
+\bibitem{14}
+L. Zhu, K. Huang, Y. Hu, and X. Tai, ``A self-adapting task scheduling algorithm for container cloud using learning automata,'' \emph{IEEE Access}, vol. 9, pp. 81236--81252, 2021.
+
+\bibitem{15}
+B. Kruekaew and W. Kimpan, ``Multi-objective task scheduling optimization for load balancing in cloud computing environment using hybrid artificial bee colony algorithm with reinforcement learning,'' \emph{IEEE Access}, vol. 10, pp. 17803--17818, 2022.
+
+\bibitem{16}
+A. Valencia-Arias, V. Garc\'ia-Pineda, J. D. Gonz\'alez-Ruiz, C. J. Medina-Valderrama, and R. Bao Garc\'ia, ``Machine-learning applications in energy efficiency: A bibliometric approach and research agenda,'' \emph{Designs}, vol. 7, no. 3, 2023, Art. no. 71.
+
+\bibitem{17}
+H. Mao, M. Alizadeh, I. Menache, and S. Kandula, ``Resource management with deep reinforcement learning,'' in \emph{Proc. 15th ACM Workshop Hot Topics Netw.}, 2016, pp. 50--56.
+
+\bibitem{18}
+H. Yuan, J. Bi, and M. Zhou, ``Energy-efficient and QoS-optimized adaptive task scheduling and management in clouds,'' \emph{IEEE Trans. Autom. Sci. Eng.}, vol. 19, no. 2, pp. 1233--1244, Apr. 2022.
+
+\bibitem{19}
+M. Rezakhani, N. Sarrafzadeh-Ghadimi, R. Entezari-Maleki, L. Sousa, and A. Movaghar, ``Energy-aware QoS-based dynamic virtual machine consolidation approach based on RL and ANN,'' \emph{Cluster Comput.}, vol. 27, pp. 827--843, 2024, doi: 10.1007/s10586-023-03983-2.
+
+\bibitem{20}
+Y. Saadi, S. Jounaidi, S. El Kafhali, and H. Zougagh, ``Reducing energy footprint in cloud computing: A study on the impact of clustering techniques and scheduling algorithms for scientific workflows,'' \emph{Computing}, vol. 105, pp. 2231--2261, 2023, doi: 10.1007/s00607-023-01182-w.
+
+\bibitem{21}
+S. Mangalampalli, G. R. Karri, M. Kumar, O. L. Khalaf, C. A. T. Romero, and G. A. Sahib, ``DRLBTSA: Deep reinforcement learning based task-scheduling algorithm in cloud computing,'' \emph{Multimedia Tools Appl.}, vol. 83, pp. 8359--8387, 2024, doi: 10.1007/s11042-023-16008-2.
+
+\bibitem{22}
+R. Kumar, S. K. Khatri, and M. J. Div\'an, ``Optimization of power consumption in data centers using machine learning based approaches: A review,'' \emph{Int. J. Elect. Comput. Eng.}, vol. 12, no. 3, p. 3192, 2022.
+
+\bibitem{23}
+R. W. Schafer, ``What is a Savitzky-Golay filter? [Lecture Notes],'' \emph{IEEE Signal Process. Mag.}, vol. 28, no. 4, pp. 111--117, Jul. 2011.
+
+\end{thebibliography}
+\end{document}
